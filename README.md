@@ -1,13 +1,16 @@
 <p align="center">
-  <img src="images/banner.svg" width="100%" alt="Trishia Joy Rirao, UI Designer and Pitch Presenter. Layout, project management and social media.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="images/banner-still.svg">
+    <img src="images/banner.svg" width="100%" alt="Trishia Joy Rirao, UI Designer and Pitch Presenter. Layout, project management and social media.">
+  </picture>
 </p>
 
 <!-- LINK BUTTONS: put in your real links, then delete this line and the closing line below.
 <p align="center">
-  <a href="https://YOUR-PORTFOLIO-LINK"><img src="images/portfolio.svg" height="30" alt="Portfolio"></a>
-  <a href="mailto:YOUR-EMAIL"><img src="images/email.svg" height="30" alt="Email"></a>
-  <a href="https://www.linkedin.com/in/YOUR-NAME"><img src="images/linkedin.svg" height="30" alt="LinkedIn"></a>
-  <a href="https://www.facebook.com/YOUR-NAME"><img src="images/facebook.svg" height="30" alt="Facebook"></a>
+  <a href="https://YOUR-PORTFOLIO-LINK"><img src="images/portfolio.svg" height="25" alt="Portfolio"></a>
+  <a href="mailto:YOUR-EMAIL"><img src="images/email.svg" height="25" alt="Email"></a>
+  <a href="https://www.linkedin.com/in/YOUR-NAME"><img src="images/linkedin.svg" height="25" alt="LinkedIn"></a>
+  <a href="https://www.facebook.com/YOUR-NAME"><img src="images/facebook.svg" height="25" alt="Facebook"></a>
 </p>
 -->
 
@@ -20,7 +23,10 @@ I'm Yshia, a UI designer and pitch presenter studying Computer Science at the Un
 **Open to work** in UI design, front end and pitching, and **open for freelance** layout, pubmats and social media.
 
 <p align="center">
-  <img src="images/skills.svg" width="100%" alt="What I do. UI Design: screens, user flows, prototypes. Layout: posters, pubmats, print, social feeds. Pitching: project pitches, clear talks. Projects: splitting work, tracking, dates. Social Media: Facebook pages, posts, replies. Front End: React, Next.js, TypeScript, WebGL.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="images/skills-still.svg">
+    <img src="images/skills.svg" width="100%" alt="What I do. UI Design: screens, user flows, prototypes. Layout: posters, pubmats, print, social feeds. Pitching: project pitches, clear talks. Projects: splitting work, tracking, dates. Social Media: Facebook pages, posts, replies. Front End: React, Next.js, TypeScript, WebGL.">
+  </picture>
 </p>
 
 ## Selected work
