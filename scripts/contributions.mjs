@@ -20,45 +20,40 @@ async function fromGitHub() {
 const calendar = dataFile ? JSON.parse(readFileSync(dataFile, "utf8")) : await fromGitHub();
 const font = (name) => readFileSync(new URL(`./fonts/${name}.woff2`, import.meta.url)).toString("base64");
 
-const PITCH = 18.6, SIZE = 14.6, LEFT = 8, TOP = 112;
+const PITCH = 15.7, SIZE = 12.4, LEFT = 26, TOP = 74;
 const days = calendar.weeks.flatMap((week, w) =>
   week.contributionDays.map((d) => ({ ...d, n: d.contributionCount, w, x: LEFT + w * PITCH, y: TOP + d.weekday * PITCH })));
 const best = Math.max(0, ...days.map((d) => d.n));
-// quiet days are near black, busy days go from deep teal to white, the busiest day is red
-const color = (n) => (!n ? "#13201f" : n === best ? "#d3142a" : n > best * 0.6 ? "#ffffff" : n > best * 0.3 ? "#8fd3ce" : "#1f7376");
-
-const cells = days.map((d) =>
-  `<rect x="${d.x.toFixed(1)}" y="${d.y.toFixed(1)}" width="${SIZE}" height="${SIZE}" fill="${color(d.n)}"${d.n ? ` class="on" style="animation-delay:${(d.w * 0.02).toFixed(2)}s"` : ""}/>`).join("");
-
-// thin measuring lines join the busiest days, like the lines on the portrait
-const top = days.filter((d) => d.n).sort((a, b) => b.n - a.n).slice(0, 7).sort((a, b) => a.w - b.w);
-const mid = (d) => [d.x + SIZE / 2, d.y + SIZE / 2];
-const line = top.length > 1 ? `<polyline class="line" pathLength="1" points="${top.map((d) => mid(d).map((v) => v.toFixed(1)).join(",")).join(" ")}"/>` : "";
-const boxes = top.map((d, i) => { const [x, y] = mid(d), s = 26 + (i % 3) * 8; return `<rect class="box" style="animation-delay:${-i * 0.6}s" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}"/>`; }).join("");
-
-const say = (date) => new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
-const plural = (n) => `${n.toLocaleString("en-US")} contribution${n === 1 ? "" : "s"}`;
-const busiest = days.find((d) => best && d.n === best);
-const active = days.filter((d) => d.n).length;
 const total = calendar.totalContributions;
-const label = `${plural(total)} in the last year${busiest ? `, busiest day ${say(busiest.date)} with ${best}` : ""}`;
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 312" role="img" aria-label="${label}">
+// quiet days are dark, busier days go from deep teal to white
+const shades = ["#0f5456", "#2f8a87", "#8fd3ce", "#ffffff"];
+const color = (n) => (n ? shades[Math.min(3, Math.floor(((n - 1) / best) * 4))] : "#1a1f25");
+const cells = days.map((d) => `<rect x="${d.x.toFixed(1)}" y="${d.y.toFixed(1)}" width="${SIZE}" height="${SIZE}" fill="${color(d.n)}"/>`).join("");
+
+// a red frame visits the busiest days, joined by a thin line
+const top = days.filter((d) => d.n).sort((a, b) => b.n - a.n).slice(0, 5).sort((a, b) => a.w - b.w);
+const FRAME = SIZE + 2 * PITCH + 4;
+const at = (d) => [Math.min(Math.max(d.x - PITCH - 2, 18), 862 - FRAME), Math.min(Math.max(d.y - PITCH - 2, TOP - 4), TOP + 7 * PITCH - FRAME)];
+const step = 100 / Math.max(1, top.length);
+const move = top.map((d, i) => { const [x, y] = at(d); return `${(i * step).toFixed(1)}%,${(i * step + step * 0.72).toFixed(1)}%{transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)}`; }).join("")
+  + (top.length ? `100%{transform:translate(${at(top[0]).map((v) => v.toFixed(1)).join("px,")}px)}` : "");
+const line = top.length > 1 ? `<polyline points="${top.map((d) => `${(d.x + SIZE / 2).toFixed(1)},${(d.y + SIZE / 2).toFixed(1)}`).join(" ")}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>` : "";
+const frame = top.length ? `<g class="frame" style="transform:translate(${at(top.at(-1)).map((v) => v.toFixed(1)).join("px,")}px)"><rect width="${FRAME}" height="${FRAME}" fill="#e0182f" fill-opacity=".18" stroke="#e0182f" stroke-width="2"/></g>` : "";
+const label = `${total.toLocaleString("en-US")} contribution${total === 1 ? "" : "s"} in the last year`;
+
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 206" role="img" aria-label="${label}">
 <style>
 @font-face{font-family:Bodoni;font-weight:400 900;src:url(data:font/woff2;base64,${font("bodoni")})}
 @font-face{font-family:Instrument;font-weight:400 700;src:url(data:font/woff2;base64,${font("instrument")})}
-text{fill:#fff}.big{font:600 62px Bodoni,Didot,Georgia,serif}.say{font:600 26px Instrument,Arial,sans-serif}
-.on{animation:show 7s infinite}.line,.box{fill:none;stroke:#fff;stroke-opacity:.75}
-.line{stroke-dasharray:1;animation:draw 7s infinite}.box{animation:sway 4s ease-in-out infinite}
-@keyframes show{0%{opacity:0}8%,96%{opacity:1}100%{opacity:0}}
-@keyframes draw{0%,12%{stroke-dashoffset:1}40%,96%{stroke-dashoffset:0;stroke-opacity:.75}100%{stroke-dashoffset:0;stroke-opacity:0}}
-@keyframes sway{50%{transform:translateX(3px)}}
-@media(prefers-reduced-motion:reduce){.on,.line,.box{animation:none}}
+.frame{animation:move ${Math.max(1, top.length) * 2.2}s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes move{${move}}
+@media(prefers-reduced-motion:reduce){.frame{animation:none}}
 </style>
-<rect width="1000" height="312" fill="#050708"/>
-<text x="24" y="76" class="big">${plural(total)}</text><text x="976" y="74" text-anchor="end" class="say">in the last year</text>
-${cells}${line}${boxes}
-<text x="24" y="282" class="say">${busiest ? `Busiest day: ${say(busiest.date)} with ${best}` : "First one coming soon"}</text><text x="976" y="282" text-anchor="end" class="say">${active} active day${active === 1 ? "" : "s"}</text>
+<rect width="880" height="206" fill="#0b0d10"/><path d="M12 13h856M12 193h856" stroke="#30363d" stroke-width="2"/>
+<text x="26" y="52" font-family="Bodoni,Didot,Georgia,serif" font-weight="600" font-size="32"><tspan fill="#e0182f">Contributions</tspan></text>
+<text x="854" y="50" text-anchor="end" font-family="Instrument,Arial,sans-serif" font-weight="600" font-size="24" fill="#fff">${total.toLocaleString("en-US")} in the last year</text>
+${cells}${line}${frame}
 </svg>`;
 
 mkdirSync(dirname(out), { recursive: true });
