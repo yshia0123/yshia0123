@@ -28,7 +28,9 @@ const total = calendar.totalContributions;
 
 // quiet days are dark, busier days go from deep teal to white
 const shades = ["#0f5456", "#2f8a87", "#8fd3ce", "#ffffff"];
-const color = (n) => (n ? shades[Math.min(3, Math.floor(((n - 1) / best) * 4))] : "#1a1f25");
+// shade by rank, so one very busy day does not make all the others look the same
+const levels = [...new Set(days.map((d) => d.n).filter(Boolean))].sort((a, b) => a - b);
+const color = (n) => (!n ? "#1a1f25" : n === best ? shades[3] : shades[Math.floor((levels.indexOf(n) / levels.length) * 4)]);
 const cells = days.map((d) => `<rect x="${d.x.toFixed(1)}" y="${d.y.toFixed(1)}" width="${SIZE}" height="${SIZE}" fill="${color(d.n)}"${d.n ? ` class="on" style="animation-delay:-${((d.w * 0.31 + d.weekday * 0.7) % 6).toFixed(1)}s"` : ""}/>`).join("");
 
 // a red frame visits the busiest days, joined by a thin line
