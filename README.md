@@ -34,6 +34,7 @@ I'm Yshia, a UI designer and pitch presenter studying Computer Science at the Un
 | Project | What it is | Built with | Status |
 |---|---|---|---|
 | [**Karela**](https://karela-phi.vercel.app) | Mobile game that gets people moving and lets them report problems in their city. I'm the UI designer and pitch presenter. | React Native, Expo, Supabase | Thesis, in development |
+| [**Lakwatsa Diary**](https://github.com/yshia0123/Lakwatsa-Diaries) | 3D travel map and diary of the Philippines, made for phones, with places and food across all 18 regions. | TypeScript, three.js, Supabase | In development · [Source](https://github.com/yshia0123/Lakwatsa-Diaries) |
 | [**IBTS**](https://pnp-ibts.vercel.app) | Prototype of a benefits tracking portal for personnel records, claims, retirees and financial reports. | Next.js, TypeScript, Tailwind CSS | Prototype · [Source](https://github.com/yshia0123/PNP-IBTS) |
 | **USL awards** | Website where students apply for the university's non-academic awards, LAURELS and Gawad San Luis. | Web system, team of two | In development |
 | [**FundFlow**](https://github.com/yshia0123/fundflow) | Fund tracking that keeps student organizations ready for the year-end audit. | Next.js, TypeScript, Prisma | Being rebuilt · [Source](https://github.com/yshia0123/fundflow) |
