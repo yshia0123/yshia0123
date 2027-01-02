@@ -2,10 +2,27 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
+interface ContributionDay {
+  date: string;
+  weekday: number;
+  contributionCount: number;
+}
+interface Calendar {
+  totalContributions: number;
+  weeks: { contributionDays: ContributionDay[] }[];
+}
+/** One square of the graph: n contributions, in week w, drawn at x, y. */
+interface Cell extends ContributionDay {
+  n: number;
+  w: number;
+  x: number;
+  y: number;
+}
+
 const user = process.env.GITHUB_REPOSITORY_OWNER;
 const [out = "contributions.svg", dataFile] = process.argv.slice(2);
 
-async function fromGitHub() {
+async function fromGitHub(): Promise<Calendar> {
   const query = `query($user:String!){user(login:$user){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date weekday contributionCount}}}}}}`;
   const res = await fetch("https://api.github.com/graphql", {
     method: "POST",
@@ -17,11 +34,11 @@ async function fromGitHub() {
   return json.data.user.contributionsCollection.contributionCalendar;
 }
 
-const calendar = dataFile ? JSON.parse(readFileSync(dataFile, "utf8")) : await fromGitHub();
-const font = (name) => readFileSync(new URL(`./fonts/${name}.woff2`, import.meta.url)).toString("base64");
+const calendar: Calendar = dataFile ? JSON.parse(readFileSync(dataFile, "utf8")) : await fromGitHub();
+const font = (name: string): string => readFileSync(new URL(`./fonts/${name}.woff2`, import.meta.url)).toString("base64");
 
 const PITCH = 15.7, SIZE = 12.4, LEFT = 26, TOP = 58;
-const days = calendar.weeks.flatMap((week, w) =>
+const days: Cell[] = calendar.weeks.flatMap((week, w) =>
   week.contributionDays.map((d) => ({ ...d, n: d.contributionCount, w, x: LEFT + w * PITCH, y: TOP + d.weekday * PITCH })));
 const best = Math.max(0, ...days.map((d) => d.n));
 const total = calendar.totalContributions;
@@ -30,18 +47,18 @@ const total = calendar.totalContributions;
 const shades = ["#0f5456", "#2f8a87", "#8fd3ce", "#ffffff"];
 // shade by rank, so one very busy day does not make all the others look the same
 const levels = [...new Set(days.map((d) => d.n).filter(Boolean))].sort((a, b) => a - b);
-const color = (n) => (!n ? "#1a1f25" : n === best ? shades[3] : shades[Math.floor((levels.indexOf(n) / levels.length) * 4)]);
+const color = (n: number): string => (!n ? "#1a1f25" : n === best ? shades[3] : shades[Math.floor((levels.indexOf(n) / levels.length) * 4)]);
 const cells = days.map((d) => `<rect x="${d.x.toFixed(1)}" y="${d.y.toFixed(1)}" width="${SIZE}" height="${SIZE}" fill="${color(d.n)}"${d.n ? ` class="on" style="animation-delay:-${((d.w * 0.31 + d.weekday * 0.7) % 6).toFixed(1)}s"` : ""}/>`).join("");
 
 // a red frame visits the busiest days, joined by a thin line
 const top = days.filter((d) => d.n).sort((a, b) => b.n - a.n).slice(0, 5).sort((a, b) => a.w - b.w);
 const FRAME = SIZE + 2 * PITCH + 4;
-const at = (d) => [Math.min(Math.max(d.x - PITCH - 2, 18), 862 - FRAME), Math.min(Math.max(d.y - PITCH - 2, TOP - 4), TOP + 7 * PITCH - FRAME)];
+const at = (d: Cell): [number, number] => [Math.min(Math.max(d.x - PITCH - 2, 18), 862 - FRAME), Math.min(Math.max(d.y - PITCH - 2, TOP - 4), TOP + 7 * PITCH - FRAME)];
 const step = 100 / Math.max(1, top.length);
 const move = top.map((d, i) => { const [x, y] = at(d); return `${(i * step).toFixed(1)}%,${(i * step + step * 0.72).toFixed(1)}%{transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)}`; }).join("")
   + (top.length ? `100%{transform:translate(${at(top[0]).map((v) => v.toFixed(1)).join("px,")}px)}` : "");
 const line = top.length > 1 ? `<polyline points="${top.map((d) => `${(d.x + SIZE / 2).toFixed(1)},${(d.y + SIZE / 2).toFixed(1)}`).join(" ")}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>` : "";
-const frame = top.length ? `<g class="frame" style="transform:translate(${at(top.at(-1)).map((v) => v.toFixed(1)).join("px,")}px)"><rect width="${FRAME}" height="${FRAME}" fill="#e0182f" fill-opacity=".18" stroke="#e0182f" stroke-width="2"/><polygon class="open" points="${FRAME / 2},${FRAME / 2 - 9} ${FRAME / 2 + 9},${FRAME / 2} ${FRAME / 2},${FRAME / 2 + 9} ${FRAME / 2 - 9},${FRAME / 2}" fill="none" stroke="#fff" stroke-width="1.5"/><polygon class="orbit" points="${FRAME},-5 ${FRAME + 5},4 ${FRAME - 5},4" fill="#8fd3ce"/></g>` : "";
+const frame = top.length ? `<g class="frame" style="transform:translate(${at(top[top.length - 1]).map((v) => v.toFixed(1)).join("px,")}px)"><rect width="${FRAME}" height="${FRAME}" fill="#e0182f" fill-opacity=".18" stroke="#e0182f" stroke-width="2"/><polygon class="open" points="${FRAME / 2},${FRAME / 2 - 9} ${FRAME / 2 + 9},${FRAME / 2} ${FRAME / 2},${FRAME / 2 + 9} ${FRAME / 2 - 9},${FRAME / 2}" fill="none" stroke="#fff" stroke-width="1.5"/><polygon class="orbit" points="${FRAME},-5 ${FRAME + 5},4 ${FRAME - 5},4" fill="#8fd3ce"/></g>` : "";
 const label = `${total.toLocaleString("en-US")} contribution${total === 1 ? "" : "s"} in the last year`;
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 190" role="img" aria-label="${label}">

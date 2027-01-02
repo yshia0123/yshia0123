@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Draw the graph
-        run: node scripts/contributions.mjs graph/contributions.svg
+        run: npx -y tsx scripts/contributions.mts graph/contributions.svg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Save it to the output branch
