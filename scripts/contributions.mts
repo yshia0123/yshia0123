@@ -59,6 +59,26 @@ const move = top.map((d, i) => { const [x, y] = at(d); return `${(i * step).toFi
   + (top.length ? `100%{transform:translate(${at(top[0]).map((v) => v.toFixed(1)).join("px,")}px)}` : "");
 const line = top.length > 1 ? `<polyline points="${top.map((d) => `${(d.x + SIZE / 2).toFixed(1)},${(d.y + SIZE / 2).toFixed(1)}`).join(" ")}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>` : "";
 const frame = top.length ? `<g class="frame" style="transform:translate(${at(top[top.length - 1]).map((v) => v.toFixed(1)).join("px,")}px)"><rect width="${FRAME}" height="${FRAME}" fill="#e0182f" fill-opacity=".18" stroke="#e0182f" stroke-width="2"/><polygon class="open" points="${FRAME / 2},${FRAME / 2 - 9} ${FRAME / 2 + 9},${FRAME / 2} ${FRAME / 2},${FRAME / 2 + 9} ${FRAME / 2 - 9},${FRAME / 2}" fill="none" stroke="#fff" stroke-width="1.5"/><polygon class="orbit" points="${FRAME},-5 ${FRAME + 5},4 ${FRAME - 5},4" fill="#8fd3ce"/></g>` : "";
+// small label with the date and count of one day
+const say = (d: Cell): string =>
+  `${new Date(d.date + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}: ${d.n || "no"} contribution${d.n === 1 ? "" : "s"}`;
+const tip = (d: Cell, x: number, y: number, attrs = ""): string => {
+  const text = say(d), w = text.length * 6.9 + 16;
+  const left = Math.min(Math.max(x, 14), 866 - w);
+  return `<g ${attrs}><rect x="${left.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="25" fill="#fff"/><text x="${(left + w / 2).toFixed(1)}" y="${(y + 17).toFixed(1)}" text-anchor="middle" class="t">${text}</text></g>`;
+};
+// on the profile: the label travels with the red frame
+const stops = top.map((d, i) => {
+  const [x, y] = at(d), w = say(d).length * 6.9 + 16;
+  return tip(d, x > 440 ? x - w - 8 : x + FRAME + 8, y + FRAME / 2 - 12.5, `class="stop s${i}"`);
+}).join("");
+const stopCss = top.map((_, i) => {
+  const a = i * step, b = a + step * 0.72, pc = (v: number): string => v.toFixed(1) + "%";
+  return `.s${i}{animation-name:s${i}}@keyframes s${i}{${i ? `0%,${pc(a - 0.1)}{opacity:0}` : ""}${pc(a)},${pc(b)}{opacity:1}${pc(b + 1)},100%{opacity:0}}`;
+}).join("");
+// opened on its own: every square shows its label on hover
+const hovers = days.map((d) =>
+  `<g class="h"><rect x="${(d.x - 1.6).toFixed(1)}" y="${(d.y - 1.6).toFixed(1)}" width="${PITCH}" height="${PITCH}" fill="#000" fill-opacity="0"/>${tip(d, d.x + SIZE / 2 - (say(d).length * 6.9 + 16) / 2, d.weekday < 2 ? d.y + PITCH + 3 : d.y - 31, 'class="tip"')}</g>`).join("");
 const label = `${total.toLocaleString("en-US")} contribution${total === 1 ? "" : "s"} in the last year`;
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 190" role="img" aria-label="${label}">
@@ -71,12 +91,16 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 190" role=
 .on{animation:tile 6s ease-in-out infinite}@keyframes tile{0%,70%{transform:rotate(0)}85%{transform:rotate(45deg) scale(.72)}100%{transform:rotate(90deg)}}
 .open{animation:open 2.2s ease-out infinite}@keyframes open{0%{transform:scale(.4) rotate(0);opacity:1}72%{transform:scale(2.6) rotate(90deg);opacity:0}100%{opacity:0}}
 .orbit{animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.frame,.on,.open,.orbit{animation:none}}
+.t{font:600 13px Instrument,Arial,sans-serif;fill:#0b0d10}
+.stop{opacity:0;animation:${Math.max(1, top.length) * 2.2}s linear infinite}${stopCss}
+.tip{visibility:hidden;pointer-events:none}.h:hover .tip{visibility:visible}.h:hover>rect{stroke:#e0182f;stroke-width:2}
+svg:hover .auto{opacity:0}
+@media(prefers-reduced-motion:reduce){.stop{animation:none}.s${top.length - 1}{opacity:1}.frame,.on,.open,.orbit{animation:none}}
 </style>
 <rect width="880" height="190" fill="#0b0d10"/><path d="M12 13h856M12 177h856" stroke="#30363d" stroke-width="2"/>
 <text x="26" y="43" font-family="Bodoni,Didot,Georgia,serif" font-weight="600" font-size="22"><tspan fill="#e0182f">Contributions</tspan></text>
 <text x="854" y="42" text-anchor="end" font-family="Instrument,Arial,sans-serif" font-weight="600" font-size="15" fill="#fff">${total.toLocaleString("en-US")} in the last year</text>
-${cells}${line}${frame}
+${cells}${line}<g class="auto">${frame}${stops}</g>${hovers}
 </svg>`;
 
 mkdirSync(dirname(out), { recursive: true });
