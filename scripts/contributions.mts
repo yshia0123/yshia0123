@@ -67,15 +67,6 @@ const tip = (d: Cell, x: number, y: number, attrs = ""): string => {
   const left = Math.min(Math.max(x, 14), 866 - w);
   return `<g ${attrs}><rect x="${left.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="25" fill="#fff"/><text x="${(left + w / 2).toFixed(1)}" y="${(y + 17).toFixed(1)}" text-anchor="middle" class="t">${text}</text></g>`;
 };
-// on the profile: the label travels with the red frame
-const stops = top.map((d, i) => {
-  const [x, y] = at(d), w = say(d).length * 6.9 + 16;
-  return tip(d, x > 440 ? x - w - 8 : x + FRAME + 8, y + FRAME / 2 - 12.5, `class="stop s${i}"`);
-}).join("");
-const stopCss = top.map((_, i) => {
-  const a = i * step, b = a + step * 0.72, pc = (v: number): string => v.toFixed(1) + "%";
-  return `.s${i}{animation-name:s${i}}@keyframes s${i}{${i ? `0%,${pc(a - 0.1)}{opacity:0}` : ""}${pc(a)},${pc(b)}{opacity:1}${pc(b + 1)},100%{opacity:0}}`;
-}).join("");
 // opened on its own: every square shows its label on hover
 const hovers = days.map((d) =>
   `<g class="h"><rect x="${(d.x - 1.6).toFixed(1)}" y="${(d.y - 1.6).toFixed(1)}" width="${PITCH}" height="${PITCH}" fill="#000" fill-opacity="0"/>${tip(d, d.x + SIZE / 2 - (say(d).length * 6.9 + 16) / 2, d.weekday < 2 ? d.y + PITCH + 3 : d.y - 31, 'class="tip"')}</g>`).join("");
@@ -92,15 +83,14 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 190" role=
 .open{animation:open 2.2s ease-out infinite}@keyframes open{0%{transform:scale(.4) rotate(0);opacity:1}72%{transform:scale(2.6) rotate(90deg);opacity:0}100%{opacity:0}}
 .orbit{animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .t{font:600 13px Instrument,Arial,sans-serif;fill:#0b0d10}
-.stop{opacity:0;animation:${Math.max(1, top.length) * 2.2}s linear infinite}${stopCss}
 .tip{visibility:hidden;pointer-events:none}.h:hover .tip{visibility:visible}.h:hover>rect{stroke:#e0182f;stroke-width:2}
 svg:hover .auto{opacity:0}
-@media(prefers-reduced-motion:reduce){.stop{animation:none}.s${top.length - 1}{opacity:1}.frame,.on,.open,.orbit{animation:none}}
+@media(prefers-reduced-motion:reduce){.frame,.on,.open,.orbit{animation:none}}
 </style>
 <rect width="880" height="190" fill="#0b0d10"/><path d="M12 13h856M12 177h856" stroke="#30363d" stroke-width="2"/>
 <text x="26" y="43" font-family="Bodoni,Didot,Georgia,serif" font-weight="600" font-size="22"><tspan fill="#e0182f">Contributions</tspan></text>
 <text x="854" y="42" text-anchor="end" font-family="Instrument,Arial,sans-serif" font-weight="600" font-size="15" fill="#fff">${total.toLocaleString("en-US")} in the last year</text>
-${cells}${line}<g class="auto">${frame}${stops}</g>${hovers}
+${cells}${line}<g class="auto">${frame}</g>${hovers}
 </svg>`;
 
 mkdirSync(dirname(out), { recursive: true });
